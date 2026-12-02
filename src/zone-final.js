@@ -279,7 +279,7 @@ export class FinalStage {
           const reach = p.pos.y + p.height + 0.15;
           if (this.step === 'hang') consider({ type: 'hint', label: 'D\'abord les boules, après l\'électricité' }, d, 1.5);
           else if (!p.grounded && Math.abs(reach - PLUG_Y) < 0.7) consider({ type: 'f-plug', label: 'Rebrancher le câble !' }, d, 0.1);
-          else consider({ type: 'hint', label: p.kind === 'dede' ? 'Sautez pour attraper le câble' : 'Trop haut pour Gégé… Dédé ?' }, d, 1);
+          else consider({ type: 'hint', label: p.kind === 'dede' ? 'Sautez (saut maintenu) pour attraper le câble' : 'Trop haut pour Gégé… Dédé ?' }, d, 1);
         }
       }
     }
@@ -353,6 +353,17 @@ export class FinalStage {
   update(dt) {
     const g = this.game;
     for (const h of this.handles) h.update(dt);
+    // Dédé attrape le câble au vol s'il saute assez haut juste à côté du poteau
+    if (this.active && this.step === 'power' && !this.plugged && g.state === 'playing') {
+      for (const p of g.players) {
+        if (p.grounded || p.carrying || p.stun > 0) continue;
+        const reach = p.pos.y + p.height + 0.15;
+        if (hdist(p, POLE) < 1.3 && reach > PLUG_Y - 0.35 && reach < PLUG_Y + 0.7) {
+          this.execute(p, { type: 'f-plug' });
+          break;
+        }
+      }
+    }
     if (this.step === 'switch' && this.handles.some((h) => h.active)) this.checkSwitch(null);
     // câble : pendouille, puis branché
     const top = new THREE.Vector3(POLE.x + 1.0, 5.75, POLE.z);

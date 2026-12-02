@@ -345,9 +345,10 @@ export class FactoryZone {
     // (assez loin l'un de l'autre pour qu'un lutin seul ne puisse pas faire les deux à temps)
     this.btnLow = new MushroomButton(this.game, k.V(-8.5, 1.1, 10.4), this.group);
     k.solid(-8.85, 0, 10.05, -8.15, 1.0, 10.75, { surface: 'metal' });
-    this.btnHigh = new MushroomButton(this.game, k.V(8.5, 4.2, 7.25), this.group, { wall: true });
-    k.sign(['APPUYER', 'ENSEMBLE'], 1.6, 0.9, -8.5, 2.2, 7.35, 0, { bg: '#ffc400', fg: '#1b1b1b', accent: '#1b1b1b' });
-    k.sign(['APPUYER', 'ENSEMBLE'], 1.6, 0.9, 8.5, 2.6, 7.35, 0, { bg: '#ffc400', fg: '#1b1b1b', accent: '#1b1b1b' });
+    // bouton perché : sur la face du mur côté atelier (le mur va de z = 7,4 à 8,6)
+    this.btnHigh = new MushroomButton(this.game, k.V(8.5, 4.2, 8.8), this.group, { wall: true });
+    k.sign(['APPUYER', 'ENSEMBLE'], 1.6, 0.9, -8.5, 2.2, 8.63, 0, { bg: '#ffc400', fg: '#1b1b1b', accent: '#1b1b1b' });
+    k.sign(['APPUYER', 'ENSEMBLE'], 1.6, 0.9, 8.5, 2.6, 8.63, 0, { bg: '#ffc400', fg: '#1b1b1b', accent: '#1b1b1b' });
     // déco : piles de cartons, chariot
     for (const [x, z] of [[-16, 30], [-15, 31.5], [15.5, 29], [16, 24]]) k.block(x - 0.6, 0, z - 0.6, x + 0.6, 1.2, z + 0.6, new THREE.MeshStandardMaterial({ map: cartonTex(), roughness: 0.9 }));
   }
@@ -622,7 +623,7 @@ export class FactoryZone {
       if (dh < 1.6) {
         const reach = p.pos.y + p.height + 0.15;
         if (!p.grounded && Math.abs(reach - hi.pos.y) < 0.9) consider({ type: 'u-btn', btn: hi, label: 'Taper le bouton !' }, dh, 0.1);
-        else consider({ type: 'hint', label: p.kind === 'dede' ? 'Sautez pour atteindre le bouton' : 'Trop haut… Dédé, lui, saute assez haut' }, dh, 1);
+        else consider({ type: 'hint', label: p.kind === 'dede' ? 'Sautez (saut maintenu) pour taper le bouton' : 'Trop haut… Dédé, lui, saute assez haut' }, dh, 1);
       }
     }
     // pétards
@@ -885,6 +886,19 @@ export class FactoryZone {
 
   rules() {
     const g = this.game;
+    // un lutin qui saute assez haut juste devant le bouton perché le tape au passage
+    if (this.step === 'buttons' && !this.btnHigh.active) {
+      const hi = this.btnHigh;
+      for (const p of g.players) {
+        if (p.grounded || p.carrying || p.stun > 0) continue;
+        const reach = p.pos.y + p.height + 0.15;
+        if (hdist(p, hi.pos) < 1.2 && reach > hi.pos.y - 0.35 && reach < hi.pos.y + 0.9) {
+          this.execute(p, { type: 'u-btn', btn: hi });
+          g.comic(hi.pos.clone().add(new THREE.Vector3(0, 0.3, 0.3)), 'TAC !', '#ffd34d', 0.6);
+          break;
+        }
+      }
+    }
     if (this.step === 'buttons' && this.btnLow.active && this.btnHigh.active) this.checkButtons(null);
     if (this.step === 'stock') {
       const pl = this.plate;
